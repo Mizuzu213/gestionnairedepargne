@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- PWA / iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Mes Objectifs">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#9333ea">
+
+    <title>Gestionnaire d'Objectifs d'Épargne</title>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f0e7ff 0%, #ffd1e3 25%, #ffe4b5 50%, #d1f0ff 75%, #e7f0ff 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container { max-width: 48rem; margin: 0 auto; }
+        .tabs { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .tab {
+            flex: 1;
+            padding: 1rem 1.25rem;
+            font-weight: 700;
+            border-radius: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #ec4899, #f43f5e);
+            color: white;
+            box-shadow: 0 10px 25px rgba(236, 72, 153, 0.3);
+            transform: translateY(-2px);
+        }
+        .tab.inactive {
+            background: rgba(255, 255, 255, 0.6);
+            color: #6b7280;
+        }
+        .tab.inactive:hover { background: rgba(255, 255, 255, 0.8); }
+        .tab.personal.active {
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .header-icon {
+            width: 3rem;
+            height: 3rem;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #9333ea, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .input-group { margin-top: 1rem; }
+        .label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+        .input-savings {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #9333ea;
+            background: linear-gradient(135deg, #faf5ff, #fce7f3);
+            border: 2px solid #d8b4fe;
+            border-radius: 0.75rem;
+            outline: none;
+        }
+        .input-savings:focus {
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+        }
+        .objectives-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem; }
+        .objective-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 1.25rem;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .objective-card:hover {
+            border-color: #d8b4fe;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            transform: translateY(-4px);
+        }
+        .objective-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .objective-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .objective-subtitle {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        .delete-btn {
+            padding: 0.5rem;
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .delete-btn:hover {
+            background: #fee2e2;
+            transform: scale(1.1);
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        .progress-bar-container {
+            width: 100%;
+            height: 1rem;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 0.5rem;
+        }
+        .progress-bar {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.5s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        .progress-percentage {
+            text-align: right;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: #9333ea;
+        }
+        .progress-percentage.complete { color: #10b981; }
+        .add-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #9333ea, #db2777, #f43f5e);
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 1.25rem 1.5rem;
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(147, 51, 234, 0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .add-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(147, 51, 234, 0.4);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 28rem;
+        }
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        .form-group { margin-bottom: 1rem; }
+        .input {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .input:focus {
+            border-color: #a855f7;
+        }
+        .slider {
+            width: 100%;
+            height: 0.5rem;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(168, 85, 247, 0.5);
+        }
+        .slider::-moz-range-thumb {
+            width: 1.5rem;
+            height: 1.5rem;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(168, 85, 247, 0.5);
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-cancel {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+        .btn-cancel:hover { background: #d1d5db; }
+        .btn-save {
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            color: white;
+        }
+        .btn-save:hover { opacity: 0.9; }
+        .empty-state {
+            text-align: center;
+            color: #6b7280;
+            padding: 2rem;
+        }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .gap-3 { gap: 0.75rem; }
+        svg { width: 1.5rem; height: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button id="tabCommon" class="tab active">💑 COMMUN</button>
+            <button id="tabPersonal" class="tab inactive personal">👤 PERSO</button>
+        </div>
+
+        <div class="card">
+            <div class="flex items-center gap-3">
+                <div class="header-icon">
+                    <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                </div>
+                <h1 class="header-title" id="headerTitle">Épargne Commune</h1>
+            </div>
+            
+            <div class="input-group">
+                <label class="label">Total épargné (€)</label>
+                <input type="number" id="totalSavings" class="input-savings" placeholder="0">
+            </div>
+        </div>
+
+        <div id="objectivesList" class="objectives-list"></div>
+
+        <button id="addBtn" class="add-btn">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Ajouter un objectif
+        </button>
+
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <h2 class="modal-title">Nouvel objectif</h2>
+                
+                <div class="form-group">
+                    <label class="label">Nom de l'objectif</label>
+                    <input type="text" id="objName" class="input" placeholder="Ex: Vacances, Voiture...">
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Montant cible (€)</label>
+                    <input type="number" id="objTarget" class="input" placeholder="0">
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Priorité: <span id="priorityValue">5</span></label>
+                    <input type="range" id="objPriority" class="slider" min="1" max="10" step="1" value="5">
+                    <div class="slider-labels">
+                        <span>1 - Faible</span>
+                        <span>10 - Élevée</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="cancelBtn" class="btn btn-cancel">Annuler</button>
+                    <button id="saveBtn" class="btn btn-save">Ajouter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const colors = [
+            'linear-gradient(135deg, #a855f7, #ec4899)',
+            'linear-gradient(135deg, #3b82f6, #06b6d4)',
+            'linear-gradient(135deg, #10b981, #34d399)',
+            'linear-gradient(135deg, #f97316, #ef4444)',
+            'linear-gradient(135deg, #6366f1, #a855f7)',
+            'linear-gradient(135deg, #ec4899, #f43f5e)',
+            'linear-gradient(135deg, #14b8a6, #10b981)',
+            'linear-gradient(135deg, #eab308, #f97316)'
+        ];
+
+        let currentTab = 'common';
+        let data = {
+            common: { total: 0, objectives: [] },
+            personal: { total: 0, objectives: [] }
+        };
+
+        function loadData() {
+            const saved = localStorage.getItem('savingsDataV2');
+            if (saved) data = JSON.parse(saved);
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('savingsDataV2', JSON.stringify(data));
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabCommon = document.getElementById('tabCommon');
+            const tabPersonal = document.getElementById('tabPersonal');
+            const headerTitle = document.getElementById('headerTitle');
+            
+            if (tab === 'common') {
+                tabCommon.className = 'tab active';
+                tabPersonal.className = 'tab inactive personal';
+                headerTitle.textContent = 'Épargne Commune';
+            } else {
+                tabCommon.className = 'tab inactive';
+                tabPersonal.className = 'tab active personal';
+                headerTitle.textContent = 'Épargne Personnelle';
+            }
+            
+            updateUI();
+        }
+
+        function updateUI() {
+            const currentData = data[currentTab];
+            document.getElementById('totalSavings').value = currentData.total;
+            renderObjectives();
+        }
+
+        function calculateAllocations() {
+            const currentData = data[currentTab];
+            const totalPriority = currentData.objectives.reduce((sum, obj) => sum + obj.priority, 0);
+            
+            return currentData.objectives.map((obj, index) => {
+                const percentage = totalPriority > 0 ? (obj.priority / totalPriority) * 100 : 0;
+                const allocated = (currentData.total * percentage) / 100;
+                const progress = obj.targetAmount > 0 ? (allocated / obj.targetAmount) * 100 : 0;
+                
+                return {
+                    ...obj,
+                    percentage: percentage.toFixed(1),
+                    allocated: allocated.toFixed(2),
+                    progress: Math.min(progress, 100).toFixed(1),
+                    color: colors[index % colors.length]
+                };
+            });
+        }
+
+        function renderObjectives() {
+            const list = document.getElementById('objectivesList');
+            const allocations = calculateAllocations();
+            
+            if (allocations.length === 0) {
+                list.innerHTML = '<div class="empty-state">Aucun objectif pour le moment</div>';
+                return;
+            }
+            
+            list.innerHTML = allocations.map(obj => `
+                <div class="objective-card">
+                    <div class="objective-header">
+                        <div>
+                            <div class="objective-title">${obj.name}</div>
+                            <div class="objective-subtitle">Priorité: ${obj.priority} • ${obj.percentage}% du total</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteObjective(${obj.id})">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="progress-info">
+                        <span style="color: #6b7280;">Progression</span>
+                        <span style="font-weight: 600;">${obj.allocated}€ / ${obj.targetAmount}€</span>
+                    </div>
+                    
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" style="width: ${obj.progress}%; background: ${obj.color};"></div>
+                    </div>
+                    
+                    <div class="progress-percentage ${parseFloat(obj.progress) >= 100 ? 'complete' : ''}">
+                        ${obj.progress}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteObjective(id) {
+            data[currentTab].objectives = data[currentTab].objectives.filter(obj => obj.id !== id);
+            saveData();
+            renderObjectives();
+        }
+
+        document.getElementById('tabCommon').addEventListener('click', () => switchTab('common'));
+        document.getElementById('tabPersonal').addEventListener('click', () => switchTab('personal'));
+
+        document.getElementById('totalSavings').addEventListener('input', (e) => {
+            data[currentTab].total = parseFloat(e.target.value) || 0;
+            saveData();
+            renderObjectives();
+        });
+
+        document.getElementById('totalSavings').addEventListener('focus', (e) => {
+            if (e.target.value === '0') e.target.value = '';
+        });
+
+        document.getElementById('addBtn').addEventListener('click', () => {
+            document.getElementById('modal').classList.add('show');
+        });
+
+        document.getElementById('cancelBtn').addEventListener('click', () => {
+            document.getElementById('modal').classList.remove('show');
+            document.getElementById('objName').value = '';
+            document.getElementById('objTarget').value = '';
+            document.getElementById('objPriority').value = '5';
+            document.getElementById('priorityValue').textContent = '5';
+        });
+
+        document.getElementById('objPriority').addEventListener('input', (e) => {
+            document.getElementById('priorityValue').textContent = e.target.value;
+        });
+
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const name = document.getElementById('objName').value;
+            const target = parseFloat(document.getElementById('objTarget').value);
+            const priority = parseInt(document.getElementById('objPriority').value);
+            
+            if (!name || !target) return;
+            
+            data[currentTab].objectives.push({
+                id: Date.now(),
+                name: name,
+                targetAmount: target,
+                priority: priority
+            });
+            
+            saveData();
+            renderObjectives();
+            
+            document.getElementById('modal').classList.remove('show');
+            document.getElementById('objName').value = '';
+            document.getElementById('objTarget').value = '';
+            document.getElementById('objPriority').value = '5';
+            document.getElementById('priorityValue').textContent = '5';
+        });
+
+        loadData();
+    </script>
+</body>
+</html>
